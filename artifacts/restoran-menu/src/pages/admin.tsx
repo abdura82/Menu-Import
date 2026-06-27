@@ -694,25 +694,64 @@ function DashboardTab({ setActiveTab, lang }: { setActiveTab: (t: Tab) => void; 
   return (
     <div className="space-y-5">
       {/* Revenue + Stats yan yana */}
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-stretch">
         {/* Revenue card */}
         <RevenueCard orders={orders} lang={lang} />
 
-        {/* Stat cards */}
-        <div className="grid grid-cols-1 gap-3">
-          {[
-            { label: t("totalItems", lang),  value: menu.length,                          icon: <Package className="w-5 h-5" />,    color: "bg-violet-50 text-violet-600", tab: "menu" as Tab   },
-            { label: t("occupiedTbl", lang), value: `${occupiedTables}/${tables.length}`, icon: <Table2 className="w-5 h-5" />,     color: "bg-blue-50 text-blue-600",     tab: "tables" as Tab },
-          ].map((s, i) => (
-            <div key={i} onClick={() => setActiveTab(s.tab)}
-              className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center gap-4 cursor-pointer hover:shadow-md active:shadow-md transition-all touch-manipulation">
-              <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", s.color)}>{s.icon}</div>
+        {/* Stat cards — fill height of Revenue card */}
+        <div className="flex flex-col gap-3">
+          {/* Total Items */}
+          <div
+            onClick={() => setActiveTab("menu")}
+            className="flex-1 rounded-2xl overflow-hidden shadow-sm border border-violet-100 cursor-pointer hover:shadow-md active:scale-[0.99] transition-all touch-manipulation"
+            style={{ background: "linear-gradient(135deg,#f5f3ff 0%,#ede9fe 100%)" }}
+          >
+            <div className="p-5 flex flex-col h-full justify-between gap-4">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 bg-violet-600 rounded-xl flex items-center justify-center shadow-md shadow-violet-200">
+                  <Package className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-[10px] font-bold text-violet-400 uppercase tracking-[0.15em]">
+                  {lang === "en" ? "Menu" : "ሜኑ"}
+                </span>
+              </div>
               <div>
-                <p className="text-2xl font-bold text-[#1B2A4A] leading-none">{s.value}</p>
-                <p className="text-slate-400 text-xs mt-1 leading-tight">{s.label}</p>
+                <p className="text-4xl font-black text-violet-700 leading-none tabular-nums">{menu.length}</p>
+                <p className="text-violet-500 text-sm font-semibold mt-1.5">{t("totalItems", lang)}</p>
+                <p className="text-violet-400 text-xs mt-0.5">
+                  {lang === "en" ? "Active menu items" : "ንቁ የሜኑ ምርቶች"}
+                </p>
               </div>
             </div>
-          ))}
+          </div>
+
+          {/* Occupied Tables */}
+          <div
+            onClick={() => setActiveTab("tables")}
+            className="flex-1 rounded-2xl overflow-hidden shadow-sm border border-blue-100 cursor-pointer hover:shadow-md active:scale-[0.99] transition-all touch-manipulation"
+            style={{ background: "linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%)" }}
+          >
+            <div className="p-5 flex flex-col h-full justify-between gap-4">
+              <div className="flex items-center justify-between">
+                <div className="w-10 h-10 bg-blue-600 rounded-xl flex items-center justify-center shadow-md shadow-blue-200">
+                  <Table2 className="w-5 h-5 text-white" />
+                </div>
+                <span className="text-[10px] font-bold text-blue-400 uppercase tracking-[0.15em]">
+                  {lang === "en" ? "Tables" : "ጠረጴዛዎች"}
+                </span>
+              </div>
+              <div>
+                <div className="flex items-end gap-1.5">
+                  <p className="text-4xl font-black text-blue-700 leading-none tabular-nums">{occupiedTables}</p>
+                  <p className="text-blue-400 font-bold text-lg leading-none mb-0.5">/ {tables.length}</p>
+                </div>
+                <p className="text-blue-500 text-sm font-semibold mt-1.5">{t("occupiedTbl", lang)}</p>
+                <p className="text-blue-400 text-xs mt-0.5">
+                  {lang === "en" ? "Tables currently in use" : "አሁን ጥቅም ላይ ያሉ"}
+                </p>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
