@@ -1,4 +1,9 @@
 import React, { useState, useEffect } from "react";
+import {
+  PieChart, Pie, Cell, Tooltip, ResponsiveContainer,
+  BarChart, Bar, XAxis, YAxis, CartesianGrid,
+  AreaChart, Area,
+} from "recharts";
 import { INITIAL_MENU, INITIAL_CATEGORIES } from "@/lib/initial-data";
 import { useLocation } from "wouter";
 import { motion, AnimatePresence } from "framer-motion";
@@ -648,6 +653,222 @@ function RevenueCard({ orders, lang }: { orders: OrderData[]; lang: AdminLang })
   );
 }
 
+/* ─── Restaurant Charts ─── */
+function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLang }) {
+  const totalOrders = orders.length;
+
+  const statusData = STATUS_DEF.map(s => ({
+    name: s.label[lang],
+    value: orders.filter(o => o.status === s.key).length,
+    color: s.color,
+  })).filter(d => d.value > 0);
+
+  const tableRevMap = new Map<number, number>();
+  for (const o of orders) {
+    tableRevMap.set(o.tableNumber, (tableRevMap.get(o.tableNumber) ?? 0) + orderTotal(o));
+  }
+  const tableData = [...tableRevMap.entries()]
+    .sort((a, b) => b[1] - a[1])
+    .slice(0, 6)
+    .map(([num, rev]) => ({ name: `T${num}`, revenue: rev }));
+
+  const hourMap = new Map<number, { orders: number; revenue: number }>();
+  for (const o of orders) {
+    const h = new Date(o.createdAt).getHours();
+    const cur = hourMap.get(h) ?? { orders: 0, revenue: 0 };
+    hourMap.set(h, { orders: cur.orders + 1, revenue: cur.revenue + orderTotal(o) });
+  }
+  const currentHour = new Date().getHours();
+  const startHour = 6;
+  const endHour = Math.max(currentHour + 1, 22);
+  const hourData = Array.from({ length: endHour - startHour + 1 }, (_, i) => {
+    const h = startHour + i;
+    const d = hourMap.get(h) ?? { orders: 0, revenue: 0 };
+    return { hour: `${h}:00`, orders: d.orders, revenue: d.revenue };
+  });
+
+  const hasData = totalOrders > 0;
+
+  const CustomTooltip = ({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number; name: string }>; label?: string }) => {
+    if (!active || !payload?.length) return null;
+    return (
+      <div className="bg-white border border-slate-100 rounded-xl shadow-lg p-3 text-xs">
+        <p className="font-bold text-slate-500 mb-1">{label}</p>
+        {payload.map((p, i) => (
+          <p key={i} className="font-semibold text-[#1B2A4A]">
+            {p.name === "orders"
+              ? `${p.value} ${lang === "en" ? "orders" : "ትዕዛዞች"}`
+              : `${p.value.toLocaleString()} ETB`}
+          </p>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {/* Row 1: Order Status donut + Revenue by Table bar */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+        {/* Donut — Order Status */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 rounded-xl flex items-center justify-center" style={{ background: "#fff7ed" }}>
+              <Circle className="w-4 h-4" style={{ color: "#f97316" }} />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#1B2A4A] leading-tight">
+                {lang === "en" ? "Order Status" : "የትዕዛዝ ሁኔታ"}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {lang === "en" ? "Live breakdown" : "ቀጥታ ዝርዝር"}
+              </p>
+            </div>
+          </div>
+          {!hasData ? (
+            <div className="py-10 flex flex-col items-center justify-center text-slate-300">
+              <UtensilsCrossed className="w-10 h-10 mb-2" />
+              <p className="text-sm font-medium">{lang === "en" ? "No orders yet" : "ምንም ትዕዛዝ የለም"}</p>
+            </div>
+          ) : (
+            <div className="flex items-center gap-3">
+              <div className="flex-shrink-0">
+                <ResponsiveContainer width={120} height={120}>
+                  <PieChart>
+                    <Pie data={statusData} cx="50%" cy="50%" innerRadius={36} outerRadius={55}
+                      paddingAngle={3} dataKey="value" startAngle={90} endAngle={-270}>
+                      {statusData.map((e, i) => <Cell key={i} fill={e.color} />)}
+                    </Pie>
+                    <Tooltip
+                      content={({ active, payload }) =>
+                        active && payload?.length ? (
+                          <div className="bg-white border border-slate-100 rounded-xl shadow-lg p-2.5 text-xs">
+                            <p className="font-bold text-slate-600">{payload[0].name}</p>
+                            <p className="font-black text-[#1B2A4A]">{payload[0].value} {lang === "en" ? "orders" : "ትዕዛዞች"}</p>
+                          </div>
+                        ) : null
+                      }
+                    />
+                  </PieChart>
+                </ResponsiveContainer>
+              </div>
+              <div className="flex-1 space-y-2 min-w-0">
+                {statusData.map(s => (
+                  <div key={s.name} className="flex items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span className="w-2.5 h-2.5 rounded-full flex-shrink-0" style={{ background: s.color }} />
+                      <span className="text-[11px] font-medium text-slate-600 truncate">{s.name}</span>
+                    </div>
+                    <span className="text-[11px] font-black text-[#1B2A4A] flex-shrink-0 tabular-nums">
+                      {s.value}
+                      <span className="text-slate-400 font-normal ml-0.5">({Math.round((s.value / totalOrders) * 100)}%)</span>
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
+
+        {/* Bar — Revenue by Table */}
+        <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+          <div className="flex items-center gap-2 mb-4">
+            <div className="w-8 h-8 bg-emerald-50 rounded-xl flex items-center justify-center">
+              <Table2 className="w-4 h-4 text-emerald-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#1B2A4A] leading-tight">
+                {lang === "en" ? "Revenue by Table" : "በጠረጴዛ ገቢ"}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {lang === "en" ? "Top earning tables (ETB)" : "ከፍተኛ ጠረጴዛዎች (ETB)"}
+              </p>
+            </div>
+          </div>
+          {tableData.length === 0 ? (
+            <div className="py-10 flex flex-col items-center justify-center text-slate-300">
+              <Table2 className="w-10 h-10 mb-2" />
+              <p className="text-sm font-medium">{lang === "en" ? "No revenue data" : "ምንም ዳታ የለም"}</p>
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height={140}>
+              <BarChart data={tableData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+                <XAxis dataKey="name" tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                <YAxis tick={{ fontSize: 10, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+                <Tooltip
+                  content={({ active, payload, label }) =>
+                    active && payload?.length ? (
+                      <div className="bg-white border border-slate-100 rounded-xl shadow-lg p-2.5 text-xs">
+                        <p className="font-bold text-slate-500">{lang === "en" ? `Table ${label?.replace("T","") ?? ""}` : `ጠረጴዛ ${label?.replace("T","") ?? ""}`}</p>
+                        <p className="font-black text-emerald-600">{(payload[0].value as number).toLocaleString()} ETB</p>
+                      </div>
+                    ) : null
+                  }
+                />
+                <Bar dataKey="revenue" radius={[5, 5, 0, 0]}>
+                  {tableData.map((_, i) => (
+                    <Cell key={i} fill={i === 0 ? "#059669" : i === 1 ? "#10b981" : i === 2 ? "#34d399" : "#6ee7b7"} />
+                  ))}
+                </Bar>
+              </BarChart>
+            </ResponsiveContainer>
+          )}
+        </div>
+      </div>
+
+      {/* Row 2: Hourly Activity Area Chart */}
+      <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+        <div className="flex items-center justify-between mb-4">
+          <div className="flex items-center gap-2">
+            <div className="w-8 h-8 bg-violet-50 rounded-xl flex items-center justify-center">
+              <TrendingUp className="w-4 h-4 text-violet-600" />
+            </div>
+            <div>
+              <p className="text-sm font-bold text-[#1B2A4A] leading-tight">
+                {lang === "en" ? "Today's Activity" : "የዛሬ እንቅስቃሴ"}
+              </p>
+              <p className="text-[11px] text-slate-400">
+                {lang === "en" ? "Orders & revenue per hour" : "በሰዓት ትዕዛዞችና ገቢ"}
+              </p>
+            </div>
+          </div>
+          <div className="flex items-center gap-3 text-[10px] font-semibold">
+            <span className="flex items-center gap-1 text-violet-500"><span className="w-2 h-2 rounded-full bg-violet-500 inline-block" />{lang === "en" ? "Orders" : "ትዕዛዞች"}</span>
+            <span className="flex items-center gap-1 text-emerald-500"><span className="w-2 h-2 rounded-full bg-emerald-500 inline-block" />{lang === "en" ? "Revenue" : "ገቢ"}</span>
+          </div>
+        </div>
+        {!hasData ? (
+          <div className="py-8 flex flex-col items-center justify-center text-slate-300">
+            <TrendingUp className="w-10 h-10 mb-2" />
+            <p className="text-sm font-medium">{lang === "en" ? "No activity yet" : "ምንም እንቅስቃሴ የለም"}</p>
+          </div>
+        ) : (
+          <ResponsiveContainer width="100%" height={160}>
+            <AreaChart data={hourData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+              <defs>
+                <linearGradient id="gradOrders" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%"  stopColor="#8b5cf6" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#8b5cf6" stopOpacity={0} />
+                </linearGradient>
+                <linearGradient id="gradRevenue" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="5%"  stopColor="#10b981" stopOpacity={0.25} />
+                  <stop offset="95%" stopColor="#10b981" stopOpacity={0} />
+                </linearGradient>
+              </defs>
+              <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
+              <XAxis dataKey="hour" tick={{ fontSize: 9, fill: "#94a3b8" }} axisLine={false} tickLine={false} interval={2} />
+              <YAxis tick={{ fontSize: 9, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
+              <Tooltip content={<CustomTooltip />} />
+              <Area type="monotone" dataKey="orders"  stroke="#8b5cf6" strokeWidth={2} fill="url(#gradOrders)"  dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+              <Area type="monotone" dataKey="revenue" stroke="#10b981" strokeWidth={2} fill="url(#gradRevenue)" dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
+            </AreaChart>
+          </ResponsiveContainer>
+        )}
+      </div>
+    </>
+  );
+}
+
 function DashboardTab({ setActiveTab, lang }: { setActiveTab: (t: Tab) => void; lang: AdminLang }) {
   const { data: menu = [] }   = useQuery<MenuItem[]>({ queryKey: ["admin-menu"],   queryFn: async () => { const r = await fetch(`${API_BASE}/menu`); return r.json(); }, placeholderData: INITIAL_MENU as unknown as MenuItem[], staleTime: 5 * 60_000, gcTime: 30 * 60_000 });
   const { data: tables = [] } = useQuery<Table[]>({    queryKey: ["admin-tables"], queryFn: async () => { const r = await authFetch(`${API_BASE}/tables`); return r.json(); }, staleTime: 5 * 60_000, gcTime: 30 * 60_000 });
@@ -754,6 +975,9 @@ function DashboardTab({ setActiveTab, lang }: { setActiveTab: (t: Tab) => void; 
           </div>
         </div>
       </div>
+
+      {/* ── Charts ── */}
+      <RestaurantCharts orders={orders} lang={lang} />
 
       {/* ── Popular items ── */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
