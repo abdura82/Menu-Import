@@ -1,36 +1,47 @@
-# [Project name]
+# AL-RISALA Restoran Menü Sistemi
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Restoran masalarına QR kodla erişilen dijital menü, garson paneli ve admin yönetim panelini içeren tam kapsamlı bir restoran yönetim uygulaması.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `PORT=8080 pnpm --filter @workspace/api-server run dev` — API sunucusunu çalıştır (port 8080)
+- `PORT=24236 BASE_PATH=/ pnpm --filter @workspace/restoran-menu run dev` — Menü frontend'ini çalıştır (port 24236)
+- `pnpm run typecheck` — Tüm paketlerde typecheck
+- `pnpm run build` — Typecheck + build
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
+- API: Express 5 + Supabase (auth + storage + DB)
+- Frontend: React + Vite + Tailwind CSS + Framer Motion
+- Routing: Wouter
+- State: React Query (@tanstack/react-query)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/restoran-menu/src/pages/menu.tsx` — Müşteri menü sayfası (QR ile erişilir)
+- `artifacts/restoran-menu/src/pages/admin.tsx` — Admin paneli (Supabase auth ile giriş)
+- `artifacts/restoran-menu/src/pages/waiter.tsx` — Garson paneli
+- `artifacts/api-server/src/routes/` — Tüm API route'ları
+- `artifacts/api-server/src/lib/db.ts` — Supabase DB işlemleri
+- `artifacts/api-server/src/routes/store.ts` — In-memory store ve tipler
+- `artifacts/api-server/src/routes/data/initial-data.ts` — Başlangıç menü verisi
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- Backend in-memory store + Supabase senkronizasyonu: Supabase yoksa yerelde çalışmaya devam eder
+- Admin login: Supabase auth (email/password) - token olarak sabit string ("admin-token-alrisala") kullanılır
+- Müşteri menüsü: `/masa/:tableId` path'i ile masa bazlı erişim, QR kod ile
+- Çok dilli destek: İngilizce (en) ve Amharca (am) - tüm UI metinleri T objesiyle yönetilir
+- Resim upload: Supabase Storage'a `menu-images` bucket'ı üzerinden
+- Yorumlar: Sunucu yeniden başladığında `data/reviews.json`'dan yüklenir
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Müşteri Menüsü** (`/masa/:id`): QR kodla masa numarasına göre menü, sepet, sipariş gönderme, garson çağırma, yorum yapma
+- **Garson Paneli** (`/garson`): Aktif siparişleri görme, durum güncelleme, garson çağrılarını yönetme
+- **Admin Paneli** (`/admin`): Menü öğesi ekleme/düzenleme/silme, kategori yönetimi, masa yönetimi + QR kod üretme, istatistikler, yorumlar, ayarlar
 
 ## User preferences
 
@@ -38,7 +49,10 @@ _Populate as you build — explicit user instructions worth remembering across s
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- `SUPABASE_URL` ve `SUPABASE_SERVICE_ROLE_KEY` env değişkenleri olmadan Supabase bağlantısı devre dışı kalır; uygulama in-memory store ile çalışmaya devam eder
+- Admin login için Supabase auth gerekli; test için Supabase projesinde bir kullanıcı oluşturulmalı
+- Resim upload için Supabase'de `menu-images` ve `logos` storage bucket'ları gerekli
+- API server `esbuild` ile bundle edilir; yeni route eklenince workflow restart gerekir
 
 ## Pointers
 
