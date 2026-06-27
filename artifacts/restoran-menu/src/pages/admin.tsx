@@ -693,25 +693,28 @@ function DashboardTab({ setActiveTab, lang }: { setActiveTab: (t: Tab) => void; 
 
   return (
     <div className="space-y-5">
-      {/* Top stats */}
-      <div className="grid grid-cols-2 gap-3">
-        {[
-          { label: t("totalItems", lang),  value: menu.length,                          icon: <Package className="w-5 h-5" />,    color: "bg-violet-50 text-violet-600", tab: "menu" as Tab   },
-          { label: t("occupiedTbl", lang), value: `${occupiedTables}/${tables.length}`, icon: <Table2 className="w-5 h-5" />,     color: "bg-blue-50 text-blue-600",     tab: "tables" as Tab },
-        ].map((s, i) => (
-          <div key={i} onClick={() => setActiveTab(s.tab)}
-            className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex flex-col gap-3 cursor-pointer hover:shadow-md active:shadow-md transition-all touch-manipulation">
-            <div className={cn("w-9 h-9 rounded-xl flex items-center justify-center", s.color)}>{s.icon}</div>
-            <div>
-              <p className="text-2xl font-bold text-[#1B2A4A] leading-none">{s.value}</p>
-              <p className="text-slate-400 text-xs mt-1 leading-tight">{s.label}</p>
-            </div>
-          </div>
-        ))}
-      </div>
+      {/* Revenue + Stats yan yana */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3 items-start">
+        {/* Revenue card */}
+        <RevenueCard orders={orders} lang={lang} />
 
-      {/* ── Revenue card ── */}
-      <RevenueCard orders={orders} lang={lang} />
+        {/* Stat cards */}
+        <div className="grid grid-cols-1 gap-3">
+          {[
+            { label: t("totalItems", lang),  value: menu.length,                          icon: <Package className="w-5 h-5" />,    color: "bg-violet-50 text-violet-600", tab: "menu" as Tab   },
+            { label: t("occupiedTbl", lang), value: `${occupiedTables}/${tables.length}`, icon: <Table2 className="w-5 h-5" />,     color: "bg-blue-50 text-blue-600",     tab: "tables" as Tab },
+          ].map((s, i) => (
+            <div key={i} onClick={() => setActiveTab(s.tab)}
+              className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 flex items-center gap-4 cursor-pointer hover:shadow-md active:shadow-md transition-all touch-manipulation">
+              <div className={cn("w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0", s.color)}>{s.icon}</div>
+              <div>
+                <p className="text-2xl font-bold text-[#1B2A4A] leading-none">{s.value}</p>
+                <p className="text-slate-400 text-xs mt-1 leading-tight">{s.label}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
 
       {/* ── Popular items ── */}
       <div className="bg-white rounded-2xl shadow-sm border border-slate-100 p-4">
