@@ -657,19 +657,23 @@ function RevenueCard({ orders, lang }: { orders: OrderData[]; lang: AdminLang })
 function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLang }) {
   const totalOrders = orders.length;
 
-  const hourMap = new Map<number, { orders: number; revenue: number }>();
+  const now = new Date();
+  const currentMonth = now.getMonth();
+  const currentYear = now.getFullYear();
+  const today = now.getDate();
+  const dayMap = new Map<number, { orders: number; revenue: number }>();
   for (const o of orders) {
-    const h = new Date(o.createdAt).getHours();
-    const cur = hourMap.get(h) ?? { orders: 0, revenue: 0 };
-    hourMap.set(h, { orders: cur.orders + 1, revenue: cur.revenue + orderTotal(o) });
+    const d = new Date(o.createdAt);
+    if (d.getMonth() === currentMonth && d.getFullYear() === currentYear) {
+      const day = d.getDate();
+      const cur = dayMap.get(day) ?? { orders: 0, revenue: 0 };
+      dayMap.set(day, { orders: cur.orders + 1, revenue: cur.revenue + orderTotal(o) });
+    }
   }
-  const currentHour = new Date().getHours();
-  const startHour = 6;
-  const endHour = Math.max(currentHour + 1, 22);
-  const hourData = Array.from({ length: endHour - startHour + 1 }, (_, i) => {
-    const h = startHour + i;
-    const d = hourMap.get(h) ?? { orders: 0, revenue: 0 };
-    return { hour: `${h}:00`, orders: d.orders, revenue: d.revenue };
+  const monthData = Array.from({ length: today }, (_, i) => {
+    const d = i + 1;
+    const data = dayMap.get(d) ?? { orders: 0, revenue: 0 };
+    return { day: `${d}`, orders: data.orders, revenue: data.revenue };
   });
 
   const hasData = totalOrders > 0;
