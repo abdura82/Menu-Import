@@ -100,16 +100,18 @@ const ItemDetailModal = memo(function ItemDetailModal({
         onClick={e => e.stopPropagation()}
         style={{ animation: "modalIn 0.18s ease-out" }}
       >
-        <div className="relative w-full aspect-[4/3] bg-stone-100 overflow-hidden">
+        <div className="relative w-full overflow-hidden bg-muted" style={{ paddingBottom: "88%" }}>
           {item.image ? (
-            <img src={item.image} alt={gl(item.name)} className="w-full h-full object-cover"
-              style={{ objectPosition: "center 30%", filter: "brightness(1.06) saturate(1.1)" }} loading="eager" decoding="async" />
+            <img src={item.image} alt={gl(item.name)}
+              className="absolute inset-0 w-full h-full object-cover"
+              style={{ objectPosition: "center 35%", filter: "brightness(1.06) saturate(1.10)", transform: "scale(1.04)" }}
+              loading="eager" decoding="async" />
           ) : (
-            <div className="w-full h-full flex items-center justify-center bg-stone-100">
+            <div className="absolute inset-0 flex items-center justify-center bg-stone-100">
               <span className="text-stone-300 text-6xl">🍽</span>
             </div>
           )}
-          <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
+          <div className="absolute bottom-0 left-0 right-0 h-16 bg-gradient-to-t from-black/30 to-transparent" />
           <button onClick={onClose}
             className="absolute top-4 right-4 w-9 h-9 bg-black/40 hover:bg-black/60 backdrop-blur-sm rounded-full flex items-center justify-center text-white transition-colors">
             <X className="w-4 h-4" />
@@ -918,18 +920,11 @@ function MenuContent({ tableId }: { tableId: string }) {
                 role="button" tabIndex={0}
                 className="menu-card flex flex-col bg-card rounded-2xl overflow-hidden shadow-sm border border-border/40 text-left h-full relative cursor-pointer"
                 style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}>
-                <div className="relative overflow-hidden bg-stone-100 w-full aspect-[4/3] flex-shrink-0">
-                  {item.image ? (
-                    <img src={item.image} alt={gl(item.name)}
-                      className="w-full h-full object-cover"
-                      style={{ objectPosition: "center 30%", filter: "brightness(1.06) saturate(1.1)" }}
-                      loading={index < 6 ? "eager" : "lazy"} decoding="async" />
-                  ) : (
-                    <div className="w-full h-full flex items-center justify-center bg-stone-100">
-                      <span className="text-stone-300 text-4xl">🍽</span>
-                    </div>
-                  )}
-                  <div className="absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-black/20 to-transparent pointer-events-none" />
+                <div className="relative overflow-hidden bg-muted w-full flex-shrink-0" style={{ paddingBottom: "88%" }}>
+                  <img src={item.image} alt={gl(item.name)}
+                    className="absolute inset-0 w-full h-full object-cover"
+                    style={{ objectPosition: "center 35%", filter: "brightness(1.06) saturate(1.10)", transform: "scale(1.04)" }}
+                    loading={index < 6 ? "eager" : "lazy"} decoding="async" />
                   {inCart && (
                     <div className="absolute top-2 right-2 bg-[#C1440E] text-white text-[11px] font-bold w-5 h-5 rounded-full flex items-center justify-center shadow-sm">
                       {inCart.qty}
