@@ -719,9 +719,6 @@ function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLa
               <p className="text-sm font-bold text-[#1B2A4A] leading-tight">
                 {lang === "en" ? "Order Status" : "የትዕዛዝ ሁኔታ"}
               </p>
-              <p className="text-[11px] text-slate-400">
-                {lang === "en" ? "Live breakdown" : "ቀጥታ ዝርዝር"}
-              </p>
             </div>
           </div>
           {!hasData ? (
@@ -778,9 +775,6 @@ function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLa
             <div>
               <p className="text-sm font-bold text-[#1B2A4A] leading-tight">
                 {lang === "en" ? "Revenue by Table" : "በጠረጴዛ ገቢ"}
-              </p>
-              <p className="text-[11px] text-slate-400">
-                {lang === "en" ? "Top earning tables (ETB)" : "ከፍተኛ ጠረጴዛዎች (ETB)"}
               </p>
             </div>
           </div>
