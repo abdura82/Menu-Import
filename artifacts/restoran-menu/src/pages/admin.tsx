@@ -618,34 +618,6 @@ function RevenueCard({ orders, lang }: { orders: OrderData[]; lang: AdminLang })
               </motion.div>
             )}
 
-            {/* ── Top tables ── */}
-            {topTables.length > 0 && (
-              <div>
-                <p className="text-[10px] font-bold text-slate-400 uppercase tracking-[0.2em] mb-2.5">
-                  {lang === "en" ? "Revenue by Table" : "በጠረጴዛ ገቢ"}
-                </p>
-                <div className="grid grid-cols-2 gap-2">
-                  {topTables.map(([tNum, tRev], i) => (
-                    <div key={tNum} className="flex items-center gap-2.5 bg-slate-50 rounded-xl p-3 border border-slate-100">
-                      <div className={cn(
-                        "w-7 h-7 rounded-lg flex items-center justify-center text-[12px] font-black flex-shrink-0",
-                        i === 0 ? "bg-amber-400 text-white" :
-                        i === 1 ? "bg-slate-400 text-white" :
-                        "bg-slate-200 text-slate-500"
-                      )}>
-                        {i === 0 ? "★" : i === 1 ? "2" : i === 2 ? "3" : "4"}
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[11px] font-bold text-[#1B2A4A] truncate">
-                          {lang === "en" ? `Table ${tNum}` : `ጠረጴዛ ${tNum}`}
-                        </p>
-                        <p className="text-[11px] text-emerald-600 font-bold tabular-nums">{tRev.toLocaleString()} ETB</p>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </>
         )}
       </div>
@@ -705,10 +677,10 @@ function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLa
             </div>
             <div>
               <p className="text-sm font-bold text-[#1B2A4A] leading-tight">
-                {lang === "en" ? "Today's Activity" : "የዛሬ እንቅስቃሴ"}
+                {lang === "en" ? "This Month's Activity" : "የወሩ እንቅስቃሴ"}
               </p>
               <p className="text-[11px] text-slate-400">
-                {lang === "en" ? "Orders & revenue per hour" : "በሰዓት ትዕዛዞችና ገቢ"}
+                {lang === "en" ? "Orders & revenue per day" : "በቀን ትዕዛዞችና ገቢ"}
               </p>
             </div>
           </div>
@@ -724,7 +696,7 @@ function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLa
           </div>
         ) : (
           <ResponsiveContainer width="100%" height={160}>
-            <AreaChart data={hourData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
+            <AreaChart data={monthData} margin={{ top: 4, right: 4, left: -24, bottom: 0 }}>
               <defs>
                 <linearGradient id="gradOrders" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="5%"  stopColor="#8b5cf6" stopOpacity={0.25} />
@@ -736,7 +708,7 @@ function RestaurantCharts({ orders, lang }: { orders: OrderData[]; lang: AdminLa
                 </linearGradient>
               </defs>
               <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-              <XAxis dataKey="hour" tick={{ fontSize: 9, fill: "#94a3b8" }} axisLine={false} tickLine={false} interval={2} />
+              <XAxis dataKey="day" tick={{ fontSize: 9, fill: "#94a3b8" }} axisLine={false} tickLine={false} interval={Math.max(1, Math.floor(monthData.length / 10))} />
               <YAxis tick={{ fontSize: 9, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
               <Tooltip content={<CustomTooltip />} />
               <Area type="monotone" dataKey="orders"  stroke="#8b5cf6" strokeWidth={2} fill="url(#gradOrders)"  dot={false} activeDot={{ r: 4, strokeWidth: 0 }} />
@@ -1971,29 +1943,37 @@ function ReviewsTab({ lang }: { lang: AdminLang }) {
   const topMoods = Object.entries(moodCounts).sort((a, b) => b[1] - a[1]).slice(0, 2);
 
   return (
-    <div className="space-y-5" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
-      <div>
-        <h2 className="font-bold text-[#1B2A4A] text-base sm:text-lg">{t("reviewsMgmt", lang)}</h2>
-        <p className="text-slate-400 text-xs mt-0.5">{total} {t("totalReviews", lang)}</p>
-      </div>
+    <div className="space-y-4" style={{ paddingBottom: "env(safe-area-inset-bottom)" }}>
 
-      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
-          <p className="text-2xl font-bold text-[#1B2A4A]">{total}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{lang === "en" ? "Total Reviews" : "ጠቅላላ አስተያየቶች"}</p>
+      {/* Header */}
+      <div className="flex items-center justify-between">
+        <div>
+          <h2 className="font-bold text-[#1B2A4A] text-base sm:text-lg">{t("reviewsMgmt", lang)}</h2>
+          <p className="text-slate-400 text-xs mt-0.5">{total} {t("totalReviews", lang)}</p>
         </div>
-        <div className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
-          <p className="text-2xl font-bold text-amber-500">{avgStars ? `${avgStars} ⭐` : "–"}</p>
-          <p className="text-xs text-slate-400 mt-0.5">{t("avgRating", lang)}</p>
-        </div>
-        {topMoods.map(([mood, count]) => (
-          <div key={mood} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 text-center">
-            <p className="text-2xl font-bold text-[#1B2A4A]">{MOOD_EMOJI[mood] || "😐"} {count}</p>
-            <p className="text-xs text-slate-400 mt-0.5">{MOOD_LABEL[mood]?.[lang] ?? mood}</p>
+        {avgStars && (
+          <div className="flex items-center gap-1.5 bg-amber-50 border border-amber-100 rounded-xl px-3 py-1.5">
+            <span className="text-amber-400 text-base leading-none">★</span>
+            <span className="font-bold text-amber-600 text-sm">{avgStars}</span>
+            <span className="text-amber-400 text-[10px] font-medium">/ 5</span>
           </div>
-        ))}
+        )}
       </div>
 
+      {/* Mood summary chips */}
+      {topMoods.length > 0 && (
+        <div className="flex gap-2 flex-wrap">
+          {topMoods.map(([mood, count]) => (
+            <div key={mood} className="flex items-center gap-1.5 bg-white border border-slate-100 rounded-full px-3 py-1 shadow-sm">
+              <span className="text-sm leading-none">{MOOD_EMOJI[mood] || "😐"}</span>
+              <span className="text-xs font-semibold text-slate-600">{MOOD_LABEL[mood]?.[lang] ?? mood}</span>
+              <span className="text-[10px] font-bold text-slate-400 bg-slate-100 rounded-full px-1.5 py-0.5">{count}</span>
+            </div>
+          ))}
+        </div>
+      )}
+
+      {/* Review list */}
       {isLoading ? (
         <div className="flex items-center justify-center py-16 text-slate-400 gap-2">
           <Circle className="w-4 h-4 animate-spin" />
@@ -2008,55 +1988,54 @@ function ReviewsTab({ lang }: { lang: AdminLang }) {
           </div>
         </div>
       ) : (
-        <div className="space-y-3">
+        <div className="space-y-2.5">
           {reviews.map(review => {
             const isPositive = review.mood === "Excellent" || review.mood === "Good" || review.stars >= 4;
             const isNeutral  = review.mood === "Okay";
+            const accentColor = isPositive ? "#22c55e" : isNeutral ? "#f59e0b" : "#f97316";
             return (
-              <div key={review.id} className="bg-white rounded-2xl p-4 shadow-sm border border-slate-100">
-                <div className="flex items-start gap-3">
-                  <div className={cn(
-                    "w-11 h-11 rounded-xl flex items-center justify-center text-xl flex-shrink-0",
-                    isPositive ? "bg-green-50" : isNeutral ? "bg-yellow-50" : "bg-orange-50"
-                  )}>
-                    {review.mood ? (MOOD_EMOJI[review.mood] || "💬") : "⭐"}
-                  </div>
-                  <div className="flex-1 min-w-0">
+              <div key={review.id} className="bg-white rounded-2xl shadow-sm border border-slate-100 overflow-hidden">
+                <div className="flex">
+                  {/* Left accent bar */}
+                  <div className="w-1 flex-shrink-0" style={{ background: accentColor }} />
+                  <div className="flex-1 p-4 min-w-0">
+                    {/* Top row: table + mood + stars + delete */}
                     <div className="flex items-center gap-2 flex-wrap">
-                      <span className="font-semibold text-[#1B2A4A] text-sm">
-                        {lang === "en" ? "Table" : "ጠረጴዛ"} {review.tableNumber || review.tableId}
+                      <span className="text-[11px] font-bold bg-slate-100 text-slate-500 px-2 py-0.5 rounded-full">
+                        {lang === "en" ? `Table ${review.tableNumber || review.tableId}` : `ጠረጴዛ ${review.tableNumber || review.tableId}`}
                       </span>
                       {review.mood && (
-                        <span className={cn(
-                          "text-[10px] font-bold px-2 py-0.5 rounded-full",
-                          isPositive ? "bg-green-100 text-green-700" : isNeutral ? "bg-yellow-100 text-yellow-700" : "bg-orange-100 text-orange-700"
-                        )}>
-                          {MOOD_EMOJI[review.mood]} {MOOD_LABEL[review.mood]?.[lang] ?? review.mood}
+                        <span className="text-[11px] font-semibold text-slate-600 flex items-center gap-1">
+                          {MOOD_EMOJI[review.mood]}
+                          {MOOD_LABEL[review.mood]?.[lang] ?? review.mood}
                         </span>
                       )}
                       {review.stars > 0 && (
-                        <span className="text-xs text-amber-500 font-bold tracking-wide">
-                          {"★".repeat(review.stars)}{"☆".repeat(5 - review.stars)}
+                        <span className="text-xs tracking-wide" style={{ color: accentColor }}>
+                          {"★".repeat(review.stars)}
+                          <span className="opacity-25">{"★".repeat(5 - review.stars)}</span>
                         </span>
                       )}
+                      <button
+                        onClick={() => deleteMutation.mutate(review.id)}
+                        disabled={deleteMutation.isPending}
+                        title={t("deleteReview", lang)}
+                        className="ml-auto w-7 h-7 rounded-lg flex items-center justify-center text-slate-300 hover:bg-red-50 hover:text-red-400 transition-colors flex-shrink-0 touch-manipulation"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                      </button>
                     </div>
+                    {/* Comment */}
                     {review.comment && (
-                      <p className="text-sm text-slate-600 mt-1.5 leading-snug">{review.comment}</p>
+                      <p className="text-sm text-slate-700 mt-2 leading-relaxed">{review.comment}</p>
                     )}
-                    <p className="text-[10px] text-slate-300 mt-1.5">
+                    {/* Date */}
+                    <p className="text-[10px] text-slate-300 mt-2">
                       {new Date(review.createdAt).toLocaleDateString("en-GB", {
                         day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit"
                       })}
                     </p>
                   </div>
-                  <button
-                    onClick={() => deleteMutation.mutate(review.id)}
-                    disabled={deleteMutation.isPending}
-                    title={t("deleteReview", lang)}
-                    className="w-8 h-8 rounded-xl flex items-center justify-center text-slate-300 hover:bg-red-50 hover:text-red-400 transition-colors flex-shrink-0 touch-manipulation"
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
                 </div>
               </div>
             );
