@@ -384,116 +384,62 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
                       .map(order => {
                         const cfg = STATUS_CONFIG[order.status];
                         const next = nextStatus[order.status];
-                        const total = order.items.reduce((s, i) => s + i.price * i.quantity, 0);
-                        const stepIndex = STEPS.indexOf(order.status);
                         const itemCount = order.items.reduce((s, i) => s + i.quantity, 0);
                         return (
                           <motion.div key={order.id} layout
                             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}
-                            className="bg-white rounded-2xl shadow-sm overflow-hidden"
-                            style={{ border: `1.5px solid ${cfg.accent}33` }}>
+                            className="rounded-2xl shadow-sm overflow-hidden"
+                            style={{ background: cfg.accent + "10", border: `2px solid ${cfg.accent}` }}>
 
-                            {/* Colored top accent bar */}
-                            <div className="h-1 w-full" style={{ background: cfg.accent }} />
-
-                            {/* Header row */}
-                            <div className="flex items-center gap-3 px-4 pt-3 pb-2">
-                              {/* Big table number */}
-                              <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-black text-xl"
-                                style={{ background: cfg.accent }}>
-                                {order.tableNumber || "?"}
+                            {/* Header: masa + durum */}
+                            <div className="flex items-center gap-3 px-4 py-3"
+                              style={{ background: cfg.accent }}>
+                              <span className="text-white font-black text-3xl leading-none">{order.tableNumber || "?"}</span>
+                              <div className="flex-1">
+                                <p className="text-white font-bold text-sm leading-none">{wt("table", lang)} {order.tableNumber || "?"}</p>
+                                <p className="text-white/70 text-[11px] mt-0.5">{itemCount} {lang === "en" ? "item" : "ምርት"} · {timeAgo(order.createdAt)}</p>
                               </div>
-                              <div className="flex-1 min-w-0">
-                                <p className="font-black text-[#1B2A4A] text-base leading-tight">
-                                  {wt("table", lang)} {order.tableNumber || "?"}
-                                </p>
-                                <p className="text-stone-400 text-xs mt-0.5">
-                                  {itemCount} {lang === "en" ? "item(s)" : "ምርቶች"}
-                                  {" · "}{timeAgo(order.createdAt)}
-                                </p>
-                              </div>
-                              {/* Status badge */}
-                              <span className={cn("flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full border", cfg.color, cfg.bg, cfg.border)}>
+                              <span className="bg-white/20 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
                                 {cfg.icon}
                                 {wt(`status${order.status.charAt(0).toUpperCase() + order.status.slice(1)}`, lang)}
                               </span>
                             </div>
 
-                            {/* Progress steps */}
-                            <div className="flex items-center gap-0 px-4 pb-3">
-                              {STEPS.filter(s => s !== "delivered").map((step, i) => {
-                                const done = stepIndex > i;
-                                const current = stepIndex === i;
-                                return (
-                                  <React.Fragment key={step}>
-                                    <div className={cn(
-                                      "flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full transition-all",
-                                      done    ? "text-white"      : current ? "text-white"        : "text-stone-300",
-                                    )} style={{
-                                      background: done ? cfg.accent : current ? cfg.accent : "#e2e8f0",
-                                    }}>
-                                      {step === "pending" ? <Bell className="w-2.5 h-2.5" /> :
-                                       step === "preparing" ? <ChefHat className="w-2.5 h-2.5" /> :
-                                       <Package className="w-2.5 h-2.5" />}
-                                      {lang === "en"
-                                        ? step.charAt(0).toUpperCase() + step.slice(1)
-                                        : wt(`status${step.charAt(0).toUpperCase() + step.slice(1)}`, lang)}
-                                    </div>
-                                    {i < 2 && (
-                                      <div className="flex-1 h-px mx-0.5" style={{ background: done ? cfg.accent : "#e2e8f0" }} />
-                                    )}
-                                  </React.Fragment>
-                                );
-                              })}
-                            </div>
-
-                            {/* Divider */}
-                            <div className="mx-4 border-t border-stone-100" />
-
-                            {/* Items list */}
+                            {/* Ürünler */}
                             <div className="px-4 py-3 space-y-2">
                               {order.items.map((item, i) => (
-                                <div key={i} className="flex items-start justify-between gap-2">
-                                  <div className="flex items-start gap-2 min-w-0">
-                                    <span className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black text-white flex-shrink-0 mt-0.5"
-                                      style={{ background: cfg.accent }}>
-                                      {item.quantity}
-                                    </span>
-                                    <span className="text-sm text-stone-700 leading-snug">{gl(item.name)}</span>
-                                  </div>
-                                  <span className="text-xs font-semibold text-stone-400 flex-shrink-0 tabular-nums">
-                                    {item.price * item.quantity} ETB
+                                <div key={i} className="flex items-center justify-between gap-2">
+                                  <span className="text-sm text-stone-800 font-medium">
+                                    <span className="font-black mr-1.5" style={{ color: cfg.accent }}>{item.quantity}×</span>
+                                    {gl(item.name)}
+                                  </span>
+                                  <span className="text-xs text-stone-400 font-semibold tabular-nums flex-shrink-0">
+                                    {(item.price * item.quantity).toLocaleString()} ETB
                                   </span>
                                 </div>
                               ))}
                               {order.note && (
-                                <div className="flex items-start gap-2 pt-1.5 border-t border-stone-100 mt-1">
-                                  <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide flex-shrink-0 mt-0.5">
-                                    {wt("note", lang)}:
-                                  </span>
+                                <div className="flex items-start gap-1.5 pt-2 border-t border-stone-200/60 mt-1">
+                                  <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide flex-shrink-0 mt-0.5">{wt("note", lang)}:</span>
                                   <p className="text-xs text-stone-500 italic">{order.note}</p>
                                 </div>
                               )}
                             </div>
 
-                            {/* Footer: total + action */}
-                            <div className="px-4 pb-4 pt-1 flex items-center gap-3">
-                              <div className="flex-1 bg-stone-50 rounded-xl px-3 py-2 border border-stone-100">
-                                <p className="text-[10px] text-stone-400 font-medium">{wt("totalPrice", lang)}</p>
-                                <p className="text-sm font-black text-[#1B2A4A]">{total.toLocaleString()} ETB</p>
-                              </div>
+                            {/* Aksiyon butonu */}
+                            <div className="px-4 pb-4">
                               {next ? (
                                 <button
                                   onClick={() => updateStatus.mutate({ id: order.id, status: next })}
                                   disabled={updateStatus.isPending}
-                                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white transition-all touch-manipulation disabled:opacity-50 active:scale-95"
+                                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-black text-white transition-all touch-manipulation disabled:opacity-50 active:scale-95 shadow-sm"
                                   style={{ background: STATUS_CONFIG[next].accent }}
                                 >
                                   {STATUS_CONFIG[next].icon}
                                   {nextLabel[order.status]}
                                 </button>
                               ) : (
-                                <div className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl text-sm font-bold text-slate-400 bg-slate-50">
+                                <div className="w-full flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-sm font-bold text-slate-400 bg-white/60">
                                   <CheckCircle className="w-4 h-4" />
                                   {wt("statusDelivered", lang)}
                                 </div>
