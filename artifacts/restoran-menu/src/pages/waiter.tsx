@@ -388,18 +388,18 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
                         return (
                           <motion.div key={order.id} layout
                             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}
-                            className="rounded-2xl shadow-sm overflow-hidden"
-                            style={{ background: cfg.accent + "10", border: `2px solid ${cfg.accent}` }}>
+                            className="bg-white rounded-2xl shadow-sm border border-stone-200 overflow-hidden">
 
-                            {/* Header: masa + durum */}
-                            <div className="flex items-center gap-3 px-4 py-3"
-                              style={{ background: cfg.accent }}>
-                              <span className="text-white font-black text-3xl leading-none">{order.tableNumber || "?"}</span>
-                              <div className="flex-1">
-                                <p className="text-white font-bold text-sm leading-none">{wt("table", lang)} {order.tableNumber || "?"}</p>
-                                <p className="text-white/70 text-[11px] mt-0.5">{itemCount} {lang === "en" ? "item" : "ምርት"} · {timeAgo(order.createdAt)}</p>
+                            {/* Header */}
+                            <div className="flex items-center gap-3 px-4 py-3 border-b border-stone-100">
+                              <div className="w-11 h-11 rounded-xl bg-[#1B2A4A] flex items-center justify-center flex-shrink-0">
+                                <span className="text-white font-black text-lg leading-none">{order.tableNumber || "?"}</span>
                               </div>
-                              <span className="bg-white/20 text-white text-xs font-bold px-3 py-1.5 rounded-full flex items-center gap-1.5">
+                              <div className="flex-1 min-w-0">
+                                <p className="font-bold text-[#1B2A4A] text-sm">{wt("table", lang)} {order.tableNumber || "?"}</p>
+                                <p className="text-stone-400 text-xs">{itemCount} {lang === "en" ? "item" : "ምርት"} · {timeAgo(order.createdAt)}</p>
+                              </div>
+                              <span className={cn("flex items-center gap-1 text-[11px] font-bold px-2.5 py-1 rounded-full", cfg.color, cfg.bg, cfg.border, "border")}>
                                 {cfg.icon}
                                 {wt(`status${order.status.charAt(0).toUpperCase() + order.status.slice(1)}`, lang)}
                               </span>
@@ -409,17 +409,17 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
                             <div className="px-4 py-3 space-y-2">
                               {order.items.map((item, i) => (
                                 <div key={i} className="flex items-center justify-between gap-2">
-                                  <span className="text-sm text-stone-800 font-medium">
-                                    <span className="font-black mr-1.5" style={{ color: cfg.accent }}>{item.quantity}×</span>
+                                  <span className="text-sm text-stone-700">
+                                    <span className="font-bold text-stone-900 mr-1">{item.quantity}×</span>
                                     {gl(item.name)}
                                   </span>
-                                  <span className="text-xs text-stone-400 font-semibold tabular-nums flex-shrink-0">
+                                  <span className="text-xs text-stone-400 font-medium tabular-nums flex-shrink-0">
                                     {(item.price * item.quantity).toLocaleString()} ETB
                                   </span>
                                 </div>
                               ))}
                               {order.note && (
-                                <div className="flex items-start gap-1.5 pt-2 border-t border-stone-200/60 mt-1">
+                                <div className="flex items-start gap-1.5 pt-2 border-t border-stone-100 mt-1">
                                   <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide flex-shrink-0 mt-0.5">{wt("note", lang)}:</span>
                                   <p className="text-xs text-stone-500 italic">{order.note}</p>
                                 </div>
@@ -427,24 +427,25 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
                             </div>
 
                             {/* Aksiyon butonu */}
-                            <div className="px-4 pb-4">
-                              {next ? (
+                            {next ? (
+                              <div className="px-4 pb-4">
                                 <button
                                   onClick={() => updateStatus.mutate({ id: order.id, status: next })}
                                   disabled={updateStatus.isPending}
-                                  className="w-full flex items-center justify-center gap-2 py-3.5 rounded-xl text-sm font-black text-white transition-all touch-manipulation disabled:opacity-50 active:scale-95 shadow-sm"
-                                  style={{ background: STATUS_CONFIG[next].accent }}
+                                  className="w-full flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white bg-[#1B2A4A] hover:bg-[#243760] transition-colors touch-manipulation disabled:opacity-50 active:scale-95"
                                 >
                                   {STATUS_CONFIG[next].icon}
                                   {nextLabel[order.status]}
                                 </button>
-                              ) : (
-                                <div className="w-full flex items-center justify-center gap-1.5 py-3.5 rounded-xl text-sm font-bold text-slate-400 bg-white/60">
+                              </div>
+                            ) : (
+                              <div className="px-4 pb-4">
+                                <div className="w-full flex items-center justify-center gap-1.5 py-3 rounded-xl text-sm font-bold text-green-600 bg-green-50">
                                   <CheckCircle className="w-4 h-4" />
                                   {wt("statusDelivered", lang)}
                                 </div>
-                              )}
-                            </div>
+                              </div>
+                            )}
                           </motion.div>
                         );
                       })}
