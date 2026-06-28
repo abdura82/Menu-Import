@@ -49,12 +49,21 @@ interface Order {
   items: OrderItem[]; status: OrderStatus; createdAt: number; note?: string;
 }
 
-const STATUS_CONFIG: Record<OrderStatus, { color: string; bg: string; border: string; icon: React.ReactNode }> = {
-  pending:   { color: "text-amber-700",  bg: "bg-amber-50",   border: "border-amber-200",  icon: <Bell className="w-3.5 h-3.5" /> },
-  preparing: { color: "text-blue-700",   bg: "bg-blue-50",    border: "border-blue-200",   icon: <ChefHat className="w-3.5 h-3.5" /> },
-  ready:     { color: "text-green-700",  bg: "bg-green-50",   border: "border-green-200",  icon: <Package className="w-3.5 h-3.5" /> },
-  delivered: { color: "text-slate-500",  bg: "bg-slate-50",   border: "border-slate-200",  icon: <Truck className="w-3.5 h-3.5" /> },
+const STATUS_CONFIG: Record<OrderStatus, { color: string; bg: string; border: string; accent: string; icon: React.ReactNode }> = {
+  pending:   { color: "text-amber-700",  bg: "bg-amber-50",   border: "border-amber-200",  accent: "#f59e0b", icon: <Bell className="w-3.5 h-3.5" /> },
+  preparing: { color: "text-blue-700",   bg: "bg-blue-50",    border: "border-blue-200",   accent: "#3b82f6", icon: <ChefHat className="w-3.5 h-3.5" /> },
+  ready:     { color: "text-green-700",  bg: "bg-green-50",   border: "border-green-200",  accent: "#22c55e", icon: <Package className="w-3.5 h-3.5" /> },
+  delivered: { color: "text-slate-500",  bg: "bg-slate-50",   border: "border-slate-200",  accent: "#94a3b8", icon: <Truck className="w-3.5 h-3.5" /> },
 };
+
+const STEPS: OrderStatus[] = ["pending", "preparing", "ready", "delivered"];
+
+function timeAgo(ts: number): string {
+  const mins = Math.floor((Date.now() - ts) / 60000);
+  if (mins < 1) return "just now";
+  if (mins === 1) return "1 min ago";
+  return `${mins} min ago`;
+}
 
 const API_BASE = "/api";
 
@@ -376,63 +385,118 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
                         const cfg = STATUS_CONFIG[order.status];
                         const next = nextStatus[order.status];
                         const total = order.items.reduce((s, i) => s + i.price * i.quantity, 0);
+                        const stepIndex = STEPS.indexOf(order.status);
+                        const itemCount = order.items.reduce((s, i) => s + i.quantity, 0);
                         return (
                           <motion.div key={order.id} layout
                             initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }} exit={{ opacity: 0, height: 0 }}
-                            className="bg-white rounded-2xl border border-stone-100 shadow-sm overflow-hidden">
-                            {/* Order header */}
-                            <div className="flex items-center gap-3 px-4 py-3 border-b border-stone-50">
-                              <div className="w-10 h-10 bg-[#1B2A4A] rounded-xl flex items-center justify-center flex-shrink-0">
-                                <span className="text-white font-black text-sm">{order.tableNumber || "?"}</span>
+                            className="bg-white rounded-2xl shadow-sm overflow-hidden"
+                            style={{ border: `1.5px solid ${cfg.accent}33` }}>
+
+                            {/* Colored top accent bar */}
+                            <div className="h-1 w-full" style={{ background: cfg.accent }} />
+
+                            {/* Header row */}
+                            <div className="flex items-center gap-3 px-4 pt-3 pb-2">
+                              {/* Big table number */}
+                              <div className="w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0 text-white font-black text-xl"
+                                style={{ background: cfg.accent }}>
+                                {order.tableNumber || "?"}
                               </div>
                               <div className="flex-1 min-w-0">
-                                <p className="font-bold text-[#1B2A4A] text-sm">{wt("table", lang)} {order.tableNumber || "?"}</p>
-                                <p className="text-stone-400 text-[11px]">
-                                  {new Date(order.createdAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
-                                  {" · "}{order.items.reduce((s, i) => s + i.quantity, 0)} {lang === "en" ? "item(s)" : "ምርቶች"}
+                                <p className="font-black text-[#1B2A4A] text-base leading-tight">
+                                  {wt("table", lang)} {order.tableNumber || "?"}
+                                </p>
+                                <p className="text-stone-400 text-xs mt-0.5">
+                                  {itemCount} {lang === "en" ? "item(s)" : "ምርቶች"}
+                                  {" · "}{timeAgo(order.createdAt)}
                                 </p>
                               </div>
-                              <span className={cn("flex items-center gap-1.5 text-[11px] font-bold px-2.5 py-1.5 rounded-full border", cfg.color, cfg.bg, cfg.border)}>
-                                {cfg.icon}{wt(`status${order.status.charAt(0).toUpperCase() + order.status.slice(1)}`, lang)}
+                              {/* Status badge */}
+                              <span className={cn("flex items-center gap-1.5 text-[11px] font-bold px-3 py-1.5 rounded-full border", cfg.color, cfg.bg, cfg.border)}>
+                                {cfg.icon}
+                                {wt(`status${order.status.charAt(0).toUpperCase() + order.status.slice(1)}`, lang)}
                               </span>
                             </div>
 
-                            {/* Items */}
-                            <div className="px-4 py-3 space-y-1.5">
+                            {/* Progress steps */}
+                            <div className="flex items-center gap-0 px-4 pb-3">
+                              {STEPS.filter(s => s !== "delivered").map((step, i) => {
+                                const done = stepIndex > i;
+                                const current = stepIndex === i;
+                                return (
+                                  <React.Fragment key={step}>
+                                    <div className={cn(
+                                      "flex items-center gap-1 text-[9px] font-bold px-2 py-0.5 rounded-full transition-all",
+                                      done    ? "text-white"      : current ? "text-white"        : "text-stone-300",
+                                    )} style={{
+                                      background: done ? cfg.accent : current ? cfg.accent : "#e2e8f0",
+                                    }}>
+                                      {step === "pending" ? <Bell className="w-2.5 h-2.5" /> :
+                                       step === "preparing" ? <ChefHat className="w-2.5 h-2.5" /> :
+                                       <Package className="w-2.5 h-2.5" />}
+                                      {lang === "en"
+                                        ? step.charAt(0).toUpperCase() + step.slice(1)
+                                        : wt(`status${step.charAt(0).toUpperCase() + step.slice(1)}`, lang)}
+                                    </div>
+                                    {i < 2 && (
+                                      <div className="flex-1 h-px mx-0.5" style={{ background: done ? cfg.accent : "#e2e8f0" }} />
+                                    )}
+                                  </React.Fragment>
+                                );
+                              })}
+                            </div>
+
+                            {/* Divider */}
+                            <div className="mx-4 border-t border-stone-100" />
+
+                            {/* Items list */}
+                            <div className="px-4 py-3 space-y-2">
                               {order.items.map((item, i) => (
-                                <div key={i} className="flex items-center justify-between text-sm">
-                                  <span className="text-stone-700">
-                                    <span className="font-bold text-[#C1440E] mr-1.5">{item.quantity}×</span>
-                                    {gl(item.name)}
+                                <div key={i} className="flex items-start justify-between gap-2">
+                                  <div className="flex items-start gap-2 min-w-0">
+                                    <span className="w-5 h-5 rounded-md flex items-center justify-center text-[10px] font-black text-white flex-shrink-0 mt-0.5"
+                                      style={{ background: cfg.accent }}>
+                                      {item.quantity}
+                                    </span>
+                                    <span className="text-sm text-stone-700 leading-snug">{gl(item.name)}</span>
+                                  </div>
+                                  <span className="text-xs font-semibold text-stone-400 flex-shrink-0 tabular-nums">
+                                    {item.price * item.quantity} ETB
                                   </span>
-                                  <span className="text-stone-500 text-xs font-medium">{item.price * item.quantity} ETB</span>
                                 </div>
                               ))}
                               {order.note && (
-                                <div className="mt-2 pt-2 border-t border-stone-50 flex items-start gap-1.5">
-                                  <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide flex-shrink-0 mt-0.5">{wt("note", lang)}:</span>
+                                <div className="flex items-start gap-2 pt-1.5 border-t border-stone-100 mt-1">
+                                  <span className="text-[10px] font-bold text-stone-400 uppercase tracking-wide flex-shrink-0 mt-0.5">
+                                    {wt("note", lang)}:
+                                  </span>
                                   <p className="text-xs text-stone-500 italic">{order.note}</p>
                                 </div>
                               )}
                             </div>
 
-                            {/* Footer */}
-                            <div className="flex items-center justify-between px-4 py-3 bg-stone-50 border-t border-stone-100">
-                              <span className="text-sm font-bold text-[#1B2A4A]">{total} ETB</span>
-                              {next && (
+                            {/* Footer: total + action */}
+                            <div className="px-4 pb-4 pt-1 flex items-center gap-3">
+                              <div className="flex-1 bg-stone-50 rounded-xl px-3 py-2 border border-stone-100">
+                                <p className="text-[10px] text-stone-400 font-medium">{wt("totalPrice", lang)}</p>
+                                <p className="text-sm font-black text-[#1B2A4A]">{total.toLocaleString()} ETB</p>
+                              </div>
+                              {next ? (
                                 <button
                                   onClick={() => updateStatus.mutate({ id: order.id, status: next })}
                                   disabled={updateStatus.isPending}
-                                  className={cn(
-                                    "flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold transition-colors touch-manipulation disabled:opacity-50",
-                                    order.status === "pending"   ? "bg-blue-600 text-white hover:bg-blue-700" :
-                                    order.status === "preparing" ? "bg-green-600 text-white hover:bg-green-700" :
-                                    "bg-slate-600 text-white hover:bg-slate-700"
-                                  )}
+                                  className="flex-1 flex items-center justify-center gap-2 py-3 rounded-xl text-sm font-bold text-white transition-all touch-manipulation disabled:opacity-50 active:scale-95"
+                                  style={{ background: STATUS_CONFIG[next].accent }}
                                 >
                                   {STATUS_CONFIG[next].icon}
                                   {nextLabel[order.status]}
                                 </button>
+                              ) : (
+                                <div className="flex-1 flex items-center justify-center gap-1.5 py-3 rounded-xl text-sm font-bold text-slate-400 bg-slate-50">
+                                  <CheckCircle className="w-4 h-4" />
+                                  {wt("statusDelivered", lang)}
+                                </div>
                               )}
                             </div>
                           </motion.div>
